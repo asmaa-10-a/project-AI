@@ -3,11 +3,6 @@ from collections import deque
 import heapq
 import random
 
-# ==========================================================
-# 1. جزء إعدادات المشكلة (Problem Setup & Helper Functions)
-# ==========================================================
-
-# 0 = طريق عادي (تكلفة 1) | 1 = حيطة | 2 = فخ (تكلفة 5)
 MAZE = [
     [0, 0, 2, 0, 0, 0],
     [1, 0, 1, 0, 1, 0],
@@ -21,21 +16,18 @@ ROWS = len(MAZE)
 COLS = len(MAZE[0])
 START = (0, 0)
 GOAL = (5, 5)
-MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1)]  # فوق، تحت، شمال، يمين
+MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
 
 def is_goal(state):
-    """بتتأكد هل وصلنا للهدف ولا لأ"""
     return state == GOAL
 
 
 def cost(r, c):
-    """تكلفة الخلية: 5 لو فخ، و 1 لو طريق عادي"""
     return 5 if MAZE[r][c] == 2 else 1
 
 
 def neighbors(state):
-    """بترجع الخلايا المجاورة (Children / Neighbors) المتاحة للحركة"""
     r, c = state
     res = []
     for dr, dc in MOVES:
@@ -46,12 +38,10 @@ def neighbors(state):
 
 
 def heuristic(a, b=GOAL):
-    """مسافة مانهاتن بين أي خلية والهدف (تستخدم في A* و Genetic)"""
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
 
 def get_path(parent, goal=GOAL):
-    """بترجع المسار الكامل من البداية للهدف باستخدام قاموس الـ parent"""
     if goal not in parent:
         return []
     path = []
@@ -64,15 +54,10 @@ def get_path(parent, goal=GOAL):
 
 
 def path_cost(path):
-    """بتحسب التكلفة الإجمالية للمسار"""
     if not path:
         return 0
     return sum(cost(r, c) for r, c in path[1:])
 
-
-# ==========================================================
-# 2. جزء الخوارزميات الـ 6 (AI Search Algorithms)
-# ==========================================================
 
 def bfs():
     q = deque([START])
@@ -194,10 +179,6 @@ def genetic():
     return best_path
 
 
-# ==========================================================
-# 3. جزء الواجهة الرسومية (GUI - Tkinter)
-# ==========================================================
-
 root = tk.Tk()
 root.title("AI Maze Game")
 root.configure(bg="#1E272E")
@@ -205,28 +186,24 @@ root.resizable(False, False)
 
 player = list(START)
 
-# العنوان
 tk.Label(
     root, text="AI Treasure Hunt Game",
     font=("Arial", 16, "bold"), bg="#1E272E", fg="#F5F6FA"
 ).pack(pady=(12, 6))
 
-# المتاهة
 canvas = tk.Canvas(
     root, width=COLS * 60, height=ROWS * 60,
     bg="white", highlightthickness=2, highlightbackground="#485460"
 )
 canvas.pack(padx=15, pady=5)
 
-# دليل الألوان (Legend)
 legend = tk.Frame(root, bg="#1E272E")
 legend.pack(pady=4)
 for text, color in [("Start", "#2ECC71"), ("Goal", "#F1C40F"), ("Wall", "#2C3E50"), ("Trap(5)", "#E67E22"), ("Path", "#3498DB")]:
     tk.Label(legend, text="■ " + text, fg=color, bg="#1E272E", font=("Arial", 9, "bold")).pack(side="left", padx=5)
 
-# شريط النتيجة
 info = tk.Label(
-    root, text="العب بالأسهم أو اختار Algorithm",
+    root, text="Arrows: Move | Click cell: Edit",
     font=("Arial", 11, "bold"), bg="#2C3A47", fg="#00CEC9", width=38, pady=6
 )
 info.pack(pady=8)
@@ -256,19 +233,40 @@ def draw(path=[]):
     canvas.create_oval(pc * 60 + 15, pr * 60 + 15, pc * 60 + 45, pr * 60 + 45, fill="#E74C3C", outline="white", width=2)
 
 
+def on_click(event):
+    c, r = event.x // 60, event.y // 60
+    if 0 <= r < ROWS and 0 <= c < COLS and (r, c) not in (START, GOAL):
+        MAZE[r][c] = (MAZE[r][c] + 1) % 3
+        draw()
+
+
+def random_maze():
+    while True:
+        for r in range(ROWS):
+            for c in range(COLS):
+                if (r, c) in (START, GOAL):
+                    MAZE[r][c] = 0
+                else:
+                    rnd = random.random()
+                    MAZE[r][c] = 1 if rnd < 0.25 else (2 if rnd < 0.45 else 0)
+        if bfs():
+            break
+    reset_game()
+
+
 def run_algo(name, func):
     path = func()
     draw(path)
     if path and is_goal(path[-1]):
         info.config(text=f"{name}  |  Steps: {len(path) - 1}  |  Cost: {path_cost(path)}")
     else:
-        info.config(text=f"{name}  |  لم يصل للهدف")
+        info.config(text=f"{name}  |  Goal not reached")
 
 
 def reset_game():
     player[0], player[1] = START
     draw()
-    info.config(text="العب بالأسهم أو اختار Algorithm")
+    info.config(text="Arrows: Move | Click cell: Edit")
 
 
 def move(dr, dc):
@@ -277,12 +275,11 @@ def move(dr, dc):
         player[0], player[1] = nr, nc
         draw()
         if is_goal(tuple(player)):
-            info.config(text="مبروك! وصلت للكنز 🎉")
+            info.config(text="You reached the goal!")
 
 
-# زراير الخوارزميات
 btn_frame = tk.Frame(root, bg="#1E272E")
-btn_frame.pack(pady=(4, 12))
+btn_frame.pack(pady=(4, 8))
 
 algos = [
     ("BFS", bfs, "#0984E3"), ("UCS", ucs, "#6C5CE7"), ("DFS", dfs, "#00B894"),
@@ -295,12 +292,20 @@ for i, (name, fn, col) in enumerate(algos):
         command=lambda n=name, f=fn: run_algo(n, f)
     ).grid(row=i // 3, column=i % 3, padx=5, pady=4)
 
-# زرار Reset
-tk.Button(
-    root, text="Reset Game", width=20, bg="#7F8C8D", fg="white",
-    font=("Arial", 10, "bold"), relief="flat", pady=4, command=reset_game
-).pack(pady=(0, 12))
+ctrl_frame = tk.Frame(root, bg="#1E272E")
+ctrl_frame.pack(pady=(0, 12))
 
+tk.Button(
+    ctrl_frame, text="Random Maze", width=14, bg="#2ECC71", fg="white",
+    font=("Arial", 10, "bold"), relief="flat", pady=4, command=random_maze
+).pack(side="left", padx=5)
+
+tk.Button(
+    ctrl_frame, text="Reset Game", width=14, bg="#7F8C8D", fg="white",
+    font=("Arial", 10, "bold"), relief="flat", pady=4, command=reset_game
+).pack(side="left", padx=5)
+
+canvas.bind("<Button-1>", on_click)
 root.bind("<Up>", lambda e: move(-1, 0))
 root.bind("<Down>", lambda e: move(1, 0))
 root.bind("<Left>", lambda e: move(0, -1))
